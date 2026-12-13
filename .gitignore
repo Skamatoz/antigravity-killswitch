@@ -1,0 +1,16 @@
+# runtime logs (are created on user machines, must never be committed)
+*.log
+*.log.tmp
+blocks.log*
+
+# updater scratch
+.update_tmp/
+
+# personal / machine-specific files — never commit
+servers.txt
+ru_table.txt
+agswitch.config.json
+
+# OS junk
+.DS_Store
+Thumbs.db
