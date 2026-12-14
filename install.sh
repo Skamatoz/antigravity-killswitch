@@ -101,9 +101,15 @@ EOF
 
 load_daemon() {
   local plist="$1" label="$2"
+  local dst="/Library/LaunchDaemons/$label.plist"
+  # persist the plist BEFORE bootstrapping: launchd re-reads /Library/LaunchDaemons
+  # at every boot, so a daemon bootstrapped from a temp file dies on reboot
+  cp "$plist" "$dst"
+  chown root:wheel "$dst"
+  chmod 644 "$dst"
   launchctl bootout "system/$label" 2>/dev/null || true
-  if ! launchctl bootstrap system "$plist" 2>/dev/null; then
-    launchctl load -w "$plist"
+  if ! launchctl bootstrap system "$dst" 2>/dev/null; then
+    launchctl load -w "$dst"
   fi
 }
 load_daemon "$GEN_DIR/$LABEL_UPDATE.plist" "$LABEL_UPDATE"
