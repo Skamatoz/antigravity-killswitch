@@ -40,7 +40,8 @@ VPN-туннель. Всё негугловое не затрагивается 
 
 ```
 install.sh / uninstall.sh   установщики macOS (запуск с sudo; создают ~/agswitch, LaunchDaemons, алиасы)
-macos/agswitch.sh           on | off | status | update; строит pf-анкор, самотест с автооткатом
+macos/agswitch.sh           on [keep] | off | status | update | refresh; строит pf-анкор,
+                            самотест (автооткат в интерактиве, report-only в демонах)
 macos/agupdate.sh           таблица Google IP: goog.json + cloud.json + SPF + RADB → google_table.txt
 macos/aglog.sh              живой лог: tcpdump по utun (VPN up) + pflog0 (PF-BLOCK), пишет blocks.log
 windows/install.ps1         установщик Windows (админ; %ProgramData%\AGSwitch, задачи планировщика, профиль)
@@ -56,7 +57,12 @@ docs/ROUTING.md             настройка по-доменной маршр�
 
 - **macOS:** `~/agswitch/*` (скрипты, таблицы, логи), `/etc/pf.anchors/agswitch`,
   `/Library/LaunchDaemons/com.agswitch.update.plist` (ежедневно 07:05: update),
-  `/Library/LaunchDaemons/com.agswitch.boot.plist` (RunAtLoad: on), алиас-блок
+  `/Library/LaunchDaemons/com.agswitch.refresh.plist` (каждые 5 мин: refresh — пересборка
+  анкора под текущие utun-интерфейсы без сети; само-лечит «Google мёртв после reboot»
+  и смену Wi-Fi ↔ Ethernet ↔ VPN-туннель),
+  `/Library/LaunchDaemons/com.agswitch.boot.plist` (RunAtLoad: `on keep` — самотест
+  report-only, pf никогда не отключается при загрузке: сеть на старте ещё не поднята,
+  откат тогда бы молча оставил мак без защиты на весь день), алиас-блок
   `# >>> agswitch >>>` в `~/.zshrc`.
 - **Windows:** `%ProgramData%\AGSwitch\*`, задачи `AGSwitch-Update` (ежедневно 07:05) и
   `AGSwitch-Refresh` (каждые 15 мин — пересборка правил, если ON, под текущие адаптеры),
@@ -70,6 +76,12 @@ docs/ROUTING.md             настройка по-доменной маршр�
   обязан стоять ПОСЛЕ блока и иметь `quick` — иначе блок убивает гугл-трафик и
   внутри туннеля (у TUN-клиентов типа sing-box/Hiddify весь трафик идёт через utun).
   Итог: через туннельные интерфейсы можно всё, напрямую к гугловым IP — дроп с логом.
+  v3.1 надёжность: главный ruleset собирается **слиянием** с /etc/pf.conf (чужие
+  анкоры/правила не затираются, если pf.conf валиден); перед любой загрузкой правил
+  таблица валидируется (≥ 500 префиксов); таблица пишется атомарно (tmp + rename —
+  crash посреди записи не оставит битую таблицу = fail-open); самотест проверяет
+  нейтральный сайт по 4 URL и откатывается только если мертвы ВСЕ; демоны (boot/update)
+  вызывают самотест в режиме `keep` — pf никогда не выключается без присмотра человека.
 - **Windows (WFP):** у block-правил в Windows приоритет над allow, поэтому «разрешить
   через туннель» невозможно — вместо этого block-правила вешаются **на каждый адаптер,
   КРОМЕ VPN-туннеля**. Детекция туннеля: описания/имена адаптеров
@@ -117,6 +129,13 @@ powershell -ExecutionPolicy Bypass -File windows\install.ps1   # потом ags,
    установщика (он идемпотентен и перезаливает скрипты/задачи).
 
 ## Известные ограничения (не «починить» без осознанного решения)
+
+- **macOS 26+: NE flow diversion.** PacketTunnelProvider перехватывает потоки приложений
+  на уровне сокетов, поэтому пока туннель поднят, pf не видит эти потоки вовсе
+  (счётчики block-правила не растут), а pflog0 может не существовать — `aglog` молчит.
+  Это норма, а не дыра: роль pf — строго туннель-даун. Проверено на живой машине
+  (macOS 26.6, Incy): при убитом туннеле `Packets` в `pfctl -a agswitch -sr -v` растёт,
+  curl к Google виснет, негугловый трафик жив.
 
 - **Windows-версия не тестировалась на живой машине** (только синтаксис в CI на
   windows-latest). Реальная установка может выявить нюансы: автодетект VPN-адаптера,

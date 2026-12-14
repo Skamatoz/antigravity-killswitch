@@ -41,7 +41,7 @@ for asn in AS15169 AS36003 AS36384 AS36385 AS36492 AS396982 AS19527 AS43515 AS41
 done
 
 python3 - "$TMP/all.txt" "$DIR/google_table.txt" <<'PY'
-import sys,ipaddress
+import sys,ipaddress,os
 src,out=sys.argv[1],sys.argv[2]
 MIN_PREFIXES=500  # healthy table is ~1300; fewer means sources failed — keep the old table
 v4=set();v6=set()
@@ -57,8 +57,11 @@ nets=sorted(v4)+sorted(v6)
 if len(nets) < MIN_PREFIXES:
     print('!!! collected only %d prefixes (< %d) — sources broken, KEEPING the existing table' % (len(nets), MIN_PREFIXES))
     sys.exit(1)
-with open(out,'w') as f:
+# atomic write: a crash mid-write must never leave a truncated table (fail-open)
+tmp=out+'.tmp'
+with open(tmp,'w') as f:
     for n in nets: f.write(str(n)+'\n')
+os.replace(tmp,out)
 print('google_table.txt:',len(v4),'v4 +',len(v6),'v6 =',len(nets),'prefixes')
 PY
 

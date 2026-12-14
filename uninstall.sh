@@ -6,6 +6,7 @@ set -uo pipefail
 
 LABEL_UPDATE="com.agswitch.update"
 LABEL_BOOT="com.agswitch.boot"
+LABEL_REFRESH="com.agswitch.refresh"
 
 if [ "$(id -u)" -ne 0 ] || [ -z "${SUDO_USER:-}" ] || [ "$SUDO_USER" = "root" ]; then
   echo "Run with sudo as a regular admin user:  sudo ./uninstall.sh"
@@ -26,7 +27,9 @@ echo "[ok] pf disabled, anchor files removed"
 # 2. unload and remove LaunchDaemons
 launchctl bootout "system/$LABEL_UPDATE" 2>/dev/null || true
 launchctl bootout "system/$LABEL_BOOT" 2>/dev/null || true
-rm -f "/Library/LaunchDaemons/$LABEL_UPDATE.plist" "/Library/LaunchDaemons/$LABEL_BOOT.plist"
+launchctl bootout "system/$LABEL_REFRESH" 2>/dev/null || true
+rm -f "/Library/LaunchDaemons/$LABEL_UPDATE.plist" "/Library/LaunchDaemons/$LABEL_BOOT.plist" \
+      "/Library/LaunchDaemons/$LABEL_REFRESH.plist"
 echo "[ok] LaunchDaemons unloaded and removed"
 
 # 3. remove shell aliases

@@ -10,6 +10,7 @@ blocks.log*
 servers.txt
 ru_table.txt
 agswitch.config.json
+.incy-backup/
 
 # OS junk
 .DS_Store

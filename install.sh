@@ -1,14 +1,16 @@
 #!/bin/bash
 # AGSwitch installer for macOS.
-# Copies scripts to ~/agswitch, installs 2 LaunchDaemons (daily table update,
-# enable rules at boot), adds shell aliases, updates the IP table and enables
-# the kill switch with self-test. Idempotent: safe to re-run (also acts as updater).
+# Copies scripts to ~/agswitch, installs 3 LaunchDaemons (daily table update,
+# enable rules at boot in no-rollback mode, 5-min refresh against current
+# interfaces), adds shell aliases, updates the IP table and enables the kill
+# switch with self-test. Idempotent: safe to re-run (also acts as updater).
 #
 # Usage: sudo ./install.sh [--no-start]
 set -uo pipefail
 
 LABEL_UPDATE="com.agswitch.update"
 LABEL_BOOT="com.agswitch.boot"
+LABEL_REFRESH="com.agswitch.refresh"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 NO_START=0
 [ "${1:-}" = "--no-start" ] && NO_START=1
@@ -86,6 +88,7 @@ cat > "$GEN_DIR/$LABEL_BOOT.plist" <<EOF
         <string>/bin/bash</string>
         <string>$INSTALL_DIR/agswitch.sh</string>
         <string>on</string>
+        <string>keep</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
@@ -95,6 +98,29 @@ cat > "$GEN_DIR/$LABEL_BOOT.plist" <<EOF
     <string>$INSTALL_DIR/agwatch.log</string>
     <key>StandardErrorPath</key>
     <string>$INSTALL_DIR/agwatch.log</string>
+</dict>
+</plist>
+EOF
+
+cat > "$GEN_DIR/$LABEL_REFRESH.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>$LABEL_REFRESH</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>$INSTALL_DIR/agswitch.sh</string>
+        <string>refresh</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>300</integer>
+    <key>StandardOutPath</key>
+    <string>$INSTALL_DIR/agrefresh.log</string>
+    <key>StandardErrorPath</key>
+    <string>$INSTALL_DIR/agrefresh.log</string>
 </dict>
 </plist>
 EOF
@@ -114,8 +140,9 @@ load_daemon() {
 }
 load_daemon "$GEN_DIR/$LABEL_UPDATE.plist" "$LABEL_UPDATE"
 load_daemon "$GEN_DIR/$LABEL_BOOT.plist" "$LABEL_BOOT"
+load_daemon "$GEN_DIR/$LABEL_REFRESH.plist" "$LABEL_REFRESH"
 rm -rf "$GEN_DIR"
-echo "[ok] LaunchDaemons installed: $LABEL_UPDATE (daily 07:05), $LABEL_BOOT (at boot)"
+echo "[ok] LaunchDaemons installed: $LABEL_UPDATE (daily 07:05), $LABEL_BOOT (at boot, keep), $LABEL_REFRESH (every 5 min)"
 
 # --- shell aliases (idempotent marker block) ---
 if [ -f "$RC_FILE" ] && grep -q "^# >>> agswitch >>>" "$RC_FILE"; then

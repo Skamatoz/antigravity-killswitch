@@ -40,6 +40,30 @@ googleusercontent.com
 gvt1.com
 edgedl.me.gvt1.com
 
+# YouTube и прочие гугловые (видео-CDN, реклама, аналитика, второй TLD)
+youtube.com
+googlevideo.com
+ytimg.com
+ggpht.com
+youtubeusercontent.com
+youtubekids.com
+doubleclick.net
+google-analytics.com
+googletagmanager.com
+googletagservices.com
+googleadservices.com
+recaptcha.net
+googleapis.cn
+gvt2.com
+android.com
+chromium.org
+golang.org
+firebaseio.com
+firebaseapp.com
+goo.gl
+g.co
+gmail.com
+
 # Часто уже присутствует в профилях (API-эндпоинты IDE)
 aicode.googleapis.com
 daily-cloudcode-pa.googleapis.com
