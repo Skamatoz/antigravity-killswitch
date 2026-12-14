@@ -63,6 +63,13 @@ foreach ($asn in 'AS15169', 'AS36003', 'AS36384', 'AS36385', 'AS36492', 'AS39698
 }
 
 $uniq = @($all | Sort-Object -Unique)
+# Fail-closed guard: a healthy table is ~1300 prefixes. Far fewer means the
+# sources failed — keep the previous table instead of writing a crippled one.
+if ($uniq.Count -lt 500) {
+    Write-Host ("!!! collected only {0} prefixes (< 500) — sources broken, KEEPING the existing google_table.txt" -f $uniq.Count)
+    Remove-Item -Path $Tmp -Recurse -Force -ErrorAction SilentlyContinue
+    exit 1
+}
 Set-Content -Path $Out -Value $uniq -Encoding ASCII
 Write-Host ("google_table.txt: {0} prefixes" -f $uniq.Count)
 

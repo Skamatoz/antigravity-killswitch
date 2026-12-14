@@ -29,7 +29,7 @@ echo "user        : $REAL_USER"
 
 # --- dependency check ---
 MISSING=""
-for dep in /usr/bin/python3 /usr/bin/curl /usr/sbin/pfctl /sbin/ifconfig /usr/sbin/tcpdump; do
+for dep in /usr/bin/python3 /usr/bin/curl /sbin/pfctl /sbin/ifconfig /usr/sbin/tcpdump; do
   [ -x "$dep" ] || MISSING="$MISSING $dep"
 done
 if [ -n "$MISSING" ]; then

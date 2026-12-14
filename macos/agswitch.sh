@@ -22,8 +22,8 @@ build_anchor() {
   {
     echo "# generated $(date '+%F %T') by agswitch v3 (google-only)"
     echo "table <gip> persist file \"$G_TABLE\""
-    echo "pass out on { $utuns } keep state"
     echo "block drop out log to <gip>"
+    echo "pass out quick on { $utuns } keep state"
   } > "$ANCHOR_FILE"
   chmod 600 "$ANCHOR_FILE"
 }

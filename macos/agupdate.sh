@@ -43,6 +43,7 @@ done
 python3 - "$TMP/all.txt" "$DIR/google_table.txt" <<'PY'
 import sys,ipaddress
 src,out=sys.argv[1],sys.argv[2]
+MIN_PREFIXES=500  # healthy table is ~1300; fewer means sources failed — keep the old table
 v4=set();v6=set()
 for line in open(src):
     line=line.strip()
@@ -53,10 +54,18 @@ for line in open(src):
     except Exception:
         pass
 nets=sorted(v4)+sorted(v6)
+if len(nets) < MIN_PREFIXES:
+    print('!!! collected only %d prefixes (< %d) — sources broken, KEEPING the existing table' % (len(nets), MIN_PREFIXES))
+    sys.exit(1)
 with open(out,'w') as f:
     for n in nets: f.write(str(n)+'\n')
 print('google_table.txt:',len(v4),'v4 +',len(v6),'v6 =',len(nets),'prefixes')
 PY
 
+rc=$?
 rm -rf "$TMP"
+if [ "$rc" -ne 0 ]; then
+  echo "!!! update failed — previous google_table.txt left in place (fail-closed)"
+  exit "$rc"
+fi
 echo "Note: reload rules after update: agson (the daily daemon reloads automatically)"
