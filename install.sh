@@ -118,8 +118,8 @@ rm -rf "$GEN_DIR"
 echo "[ok] LaunchDaemons installed: $LABEL_UPDATE (daily 07:05), $LABEL_BOOT (at boot)"
 
 # --- shell aliases (idempotent marker block) ---
-if [ -f "$RC_FILE" ] && grep -q "^# >>> agswitch >>>$" "$RC_FILE"; then
-  sed -i '' '/^# >>> agswitch >>>$/,/^# <<< agswitch <<<$/d' "$RC_FILE"
+if [ -f "$RC_FILE" ] && grep -q "^# >>> agswitch >>>" "$RC_FILE"; then
+  sed -i '' '/^# >>> agswitch >>>/,/^# <<< agswitch <<</d' "$RC_FILE"
 fi
 {
   echo "# >>> agswitch >>> (added by antigravity-killswitch install.sh)"

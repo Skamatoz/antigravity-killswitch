@@ -30,8 +30,8 @@ rm -f "/Library/LaunchDaemons/$LABEL_UPDATE.plist" "/Library/LaunchDaemons/$LABE
 echo "[ok] LaunchDaemons unloaded and removed"
 
 # 3. remove shell aliases
-if [ -f "$RC_FILE" ] && grep -q "^# >>> agswitch >>>$" "$RC_FILE"; then
-  sed -i '' '/^# >>> agswitch >>>$/,/^# <<< agswitch <<<$/d' "$RC_FILE"
+if [ -f "$RC_FILE" ] && grep -q "^# >>> agswitch >>>" "$RC_FILE"; then
+  sed -i '' '/^# >>> agswitch >>>/,/^# <<< agswitch <<</d' "$RC_FILE"
   chown "$REAL_USER" "$RC_FILE" 2>/dev/null || true
   echo "[ok] aliases removed from $RC_FILE"
 fi
